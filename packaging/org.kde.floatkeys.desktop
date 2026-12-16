@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FloatKeys
+GenericName=Floating on-screen keyboard
+Comment=A resizable Gboard-style touch keyboard in the corner of your screen
+Exec=floatkeys
+Icon=input-keyboard
+Categories=Utility;Accessibility;
+StartupNotify=true
