@@ -37,7 +37,10 @@ qmllint qml/Main.qml qml/Key.qml
 ```
 
 Dependencies: Qt 6 (Core/Gui/Qml/Quick), KF6 Kirigami, KF6 I18n,
-KF6 CoreAddons, Extra CMake Modules.
+KF6 CoreAddons, Extra CMake Modules. The emoji panel uses Plasma's
+built-in emoji engine at runtime (QML module `org.kde.plasma.emoji`
+from plasma-workspace — the same model behind Plasma's own emoji
+picker, ~1900 emojis with category and search filters).
 
 ## How typing works (honest limitations)
 

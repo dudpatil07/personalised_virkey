@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.emoji
 
 // FloatKeys — a Gboard-style floating on-screen keyboard for touch laptops.
 //
@@ -30,10 +31,13 @@ Kirigami.ApplicationWindow {
     // --- state -------------------------------------------------------------
     property bool collapsed: false
     property int expandedHeight: 340
-    property string page: "abc" // "abc" | "sym" | "emoji"
+    // "abc" | "sym" | "emoji"; C++ sets this from --emoji/--symbols.
+    property string page: startupPage
     property bool shift: false
     property bool capsLock: false
-    property int emojiCat: 1
+    // Emoji tab index: 0 = Recents, 1..9 = emojiModel.categories (default
+    // 7 = "Smileys and Emotion", the tab selected in the Gboard demo).
+    property int emojiCat: 7
     property int langIdx: 0
     property string statusMsg: ""
     property var suggestions: []
@@ -51,55 +55,6 @@ Kirigami.ApplicationWindow {
         ["-", "_", "=", "+", "\\", "|", "~", "<", ">", "/"],
         [";", ":", "'", "\"", ".", ",", "?", "!", "`", "€"]
     ]
-    // Emoji panel data, modelled on Gboard's emoji layout (see the demo
-    // screenshot): categories with a tab icon, a section heading, and
-    // [emoji, keywords] pairs so the search pill can find them.
-    // Index 0 is the Recents tab, filled dynamically.
-    readonly property var emojiData: [
-        {"name": "RECENTLY USED", "icon": "🕐", "items": []},
-        {"name": "SMILEYS AND EMOTIONS", "icon": "😀", "items": [
-            ["😀", "grinning happy smile face"], ["😃", "happy smile face"], ["😄", "happy laugh smile"],
-            ["😁", "grin smile teeth"], ["😆", "laugh happy closed eyes"], ["😅", "sweat smile nervous"],
-            ["🤣", "rofl laugh tears rolling"], ["😂", "joy tears laugh cry"], ["🙂", "slight smile"],
-            ["😉", "wink"], ["😊", "blush happy smile"], ["😇", "angel halo"],
-            ["🥰", "love hearts face"], ["😍", "heart eyes love"], ["🤩", "star eyes wow"],
-            ["😘", "kiss heart"], ["😋", "yum tongue food"], ["😜", "wink tongue crazy"],
-            ["🤪", "crazy zany party"], ["😎", "cool sunglasses"], ["🤔", "thinking hmm"],
-            ["😴", "sleepy tired sleep"], ["😢", "cry sad tear"], ["😭", "loud cry sob"],
-            ["😡", "angry mad rage"], ["🥳", "party birthday celebration"], ["🤯", "exploded mind wow"],
-            ["👍", "thumbs up yes ok"], ["👏", "clap applause bravo"], ["🙏", "pray please thanks"],
-            ["💕", "hearts love"], ["🔥", "fire flame hot"], ["💯", "hundred perfect score"], ["✨", "sparkles shine"]
-        ]},
-        {"name": "PEOPLE AND BODY", "icon": "🧍", "items": [
-            ["👋", "wave hello hi"], ["🙋", "raised hand"], ["🧍", "person standing"],
-            ["👶", "baby"], ["👦", "boy"], ["👧", "girl"], ["👨", "man"], ["👩", "woman"],
-            ["💪", "muscle strong arm"], ["🤝", "handshake deal"], ["👌", "ok hand"],
-            ["✌️", "peace victory hand"], ["🤞", "luck fingers crossed"], ["🫶", "heart hands love"]
-        ]},
-        {"name": "ANIMALS AND NATURE", "icon": "🐶", "items": [
-            ["🐶", "dog puppy"], ["🐱", "cat kitty"], ["🦁", "lion"], ["🐼", "panda"],
-            ["🦊", "fox"], ["🐸", "frog"], ["🐵", "monkey"], ["🦄", "unicorn"],
-            ["🐢", "turtle"], ["🦋", "butterfly"], ["🐙", "octopus"], ["🐳", "whale"],
-            ["🦉", "owl"], ["🐝", "bee honey"]
-        ]},
-        {"name": "FOOD AND DRINK", "icon": "🍎", "items": [
-            ["🍎", "apple fruit"], ["🍌", "banana fruit"], ["🍕", "pizza"], ["🍔", "burger"],
-            ["🍫", "chocolate"], ["🍩", "donut sweet"], ["☕", "coffee tea hot"], ["🍦", "icecream dessert"],
-            ["🌮", "taco"], ["🍓", "strawberry fruit"], ["🍉", "watermelon fruit"], ["🥭", "mango fruit"]
-        ]},
-        {"name": "ACTIVITIES AND OBJECTS", "icon": "⚽", "items": [
-            ["⚽", "football soccer"], ["🏏", "cricket"], ["🎸", "guitar music"], ["🎬", "movie film cinema"],
-            ["🎮", "gaming game video"], ["🏆", "trophy winner cup"], ["🚲", "bicycle cycling bike"],
-            ["📱", "phone mobile"], ["💻", "laptop computer"], ["🎉", "party celebration confetti"]
-        ]},
-        {"name": "TRAVEL AND PLACES", "icon": "🚗", "items": [
-            ["🚗", "car"], ["✈️", "plane flight travel"], ["🚆", "train"], ["🏠", "home house"],
-            ["🌙", "moon night"], ["☀️", "sun sunny morning"], ["🌧️", "rain weather"], ["🌈", "rainbow"],
-            ["🗺️", "map travel"], ["🧳", "luggage travel bag"]
-        ]}
-    ]
-    property var recentEmojis: []
-    property var emojiItems: []
 
     // Smart-keyboard suggestions: next-word (bigram) predictions, like
     // Gboard/Samsung Keyboard show after you finish a word.
@@ -277,40 +232,21 @@ Kirigami.ApplicationWindow {
         suggestions = out;
     }
 
+    // Recents model, same `display` role as the built-in emoji model so
+    // one grid delegate serves Recents, categories, and search results.
     function rememberEmoji(e) {
-        var recent = recentEmojis.filter(x => x !== e);
-        recent.unshift(e);
-        if (recent.length > 27)
-            recent.length = 27;
-        recentEmojis = recent;
+        for (let i = recentModel.count - 1; i >= 0; i--) {
+            if (recentModel.get(i).display === e)
+                recentModel.remove(i);
+        }
+        recentModel.insert(0, {"display": e});
+        while (recentModel.count > 27)
+            recentModel.remove(recentModel.count - 1);
     }
 
     function insertEmoji(e) {
         rememberEmoji(e);
         insertText(e);
-        if (page === "emoji")
-            refreshEmojiItems();
-    }
-
-    function refreshEmojiItems() {
-        const q = emojiSearch.text.trim().toLowerCase();
-        var out = [];
-        if (q.length > 0) {
-            for (let c = 1; c < emojiData.length; c++) {
-                const items = emojiData[c].items;
-                for (let i = 0; i < items.length; i++) {
-                    if (items[i][0] === q || items[i][1].indexOf(q) !== -1)
-                        out.push(items[i][0]);
-                }
-            }
-        } else if (emojiCat === 0) {
-            out = recentEmojis.slice();
-        } else {
-            const items = emojiData[emojiCat].items;
-            for (let i = 0; i < items.length; i++)
-                out.push(items[i][0]);
-        }
-        emojiItems = out;
     }
 
     function applySuggestion(word) {
@@ -358,6 +294,29 @@ Kirigami.ApplicationWindow {
             root.backspace();
             interval = 70;
         }
+    }
+
+    // --- built-in emoji data (Plasma's own emoji picker engine) ----------
+    // EmojiModel holds the full Unicode emoji set (~1900) with a
+    // `display` role containing the glyph; the two filters present it
+    // by category or by search text, exactly as Plasma's emoji picker
+    // does. Provided by the plasma-workspace runtime module
+    // org.kde.plasma.emoji.
+    EmojiModel {
+        id: emojiModel
+    }
+    CategoryModelFilter {
+        id: categoryFilter
+        sourceModel: emojiModel
+        category: root.emojiCat > 0 ? emojiModel.categories[root.emojiCat - 1] : ""
+    }
+    SearchModelFilter {
+        id: searchFilter
+        sourceModel: emojiModel
+        search: emojiSearch.text.trim()
+    }
+    ListModel {
+        id: recentModel
     }
 
     // --- layout --------------------------------------------------------------
@@ -787,12 +746,14 @@ Kirigami.ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 1.9
+                    Layout.maximumHeight: Kirigami.Units.gridUnit * 1.9
                     spacing: Kirigami.Units.smallSpacing
 
                     TextField {
                         id: emojiSearch
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 1.9
+                        Layout.maximumHeight: Kirigami.Units.gridUnit * 1.9
                         leftPadding: Kirigami.Units.gridUnit * 1.8
                         placeholderText: i18n("Search emoji")
                         placeholderTextColor: "#777777"
@@ -814,28 +775,62 @@ Kirigami.ApplicationWindow {
                             isMask: true
                             color: "#666666"
                         }
-                        onTextChanged: root.refreshEmojiItems()
-                        Component.onCompleted: root.refreshEmojiItems()
                     }
 
+                    // Recents tab (emojiCat 0)
+                    Item {
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 1.8
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 1.9
+                        Layout.maximumHeight: Kirigami.Units.gridUnit * 1.9
+
+                        Text {
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: -2
+                            text: "🕐"
+                            font.family: "Noto Color Emoji"
+                            font.pixelSize: Math.max(17, root.letterPixel * 1.05)
+                            opacity: root.emojiCat === 0 ? 1.0 : 0.55
+                        }
+                        Rectangle {
+                            visible: root.emojiCat === 0
+                            anchors.bottom: parent.bottom
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Kirigami.Units.gridUnit * 1.3
+                            height: 3
+                            radius: 2
+                            color: "#4da3ff"
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.emojiCat = 0;
+                                emojiSearch.clear();
+                            }
+                        }
+                    }
+
+                    // Built-in categories from EmojiModel (emojiCat 1..9);
+                    // each tab icon is that category's first emoji.
                     Repeater {
-                        model: root.emojiData
+                        model: emojiModel.categories
                         delegate: Item {
-                            required property var modelData
+                            required property string modelData
                             required property int index
                             Layout.preferredWidth: Kirigami.Units.gridUnit * 1.8
-                            Layout.fillHeight: true
+                            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.9
+                            Layout.maximumHeight: Kirigami.Units.gridUnit * 1.9
 
                             Text {
                                 anchors.centerIn: parent
                                 anchors.verticalCenterOffset: -2
-                                text: parent.modelData.icon
+                                text: emojiModel.findFirstEmojiForCategory(parent.modelData)
                                 font.family: "Noto Color Emoji"
                                 font.pixelSize: Math.max(17, root.letterPixel * 1.05)
-                                opacity: root.emojiCat === parent.index ? 1.0 : 0.55
+                                opacity: root.emojiCat === parent.index + 1 ? 1.0 : 0.55
                             }
                             Rectangle {
-                                visible: root.emojiCat === parent.index
+                                visible: root.emojiCat === parent.index + 1
                                 anchors.bottom: parent.bottom
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: Kirigami.Units.gridUnit * 1.3
@@ -847,9 +842,8 @@ Kirigami.ApplicationWindow {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    root.emojiCat = parent.index;
+                                    root.emojiCat = parent.index + 1;
                                     emojiSearch.clear();
-                                    root.refreshEmojiItems();
                                 }
                             }
                         }
@@ -860,19 +854,22 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     text: emojiSearch.text.trim() !== ""
                         ? i18n("SEARCH RESULTS")
-                        : (root.emojiCat === 0 ? i18n("RECENTLY USED") : root.emojiData[root.emojiCat].name)
+                        : (root.emojiCat === 0
+                            ? i18n("RECENTLY USED")
+                            : emojiModel.categories[root.emojiCat - 1].toUpperCase())
                     color: "#9a9a9a"
                     font.pixelSize: Math.max(10, root.letterPixel * 0.62)
                     font.weight: Font.Medium
                 }
 
                 Label {
-                    visible: root.emojiItems.length === 0
+                    visible: (root.emojiCat === 0 && emojiSearch.text.trim() === "" && recentModel.count === 0)
+                        || (emojiSearch.text.trim() !== "" && searchFilter.rowCount() === 0)
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: root.emojiCat === 0 && emojiSearch.text.trim() === ""
-                        ? i18n("Emojis you use will show up here in Recents")
-                        : i18n("No emoji matches your search")
+                    text: emojiSearch.text.trim() !== ""
+                        ? i18n("No emoji matches your search")
+                        : i18n("Emojis you use will show up here in Recents")
                     color: "#999999"
                     font.pixelSize: Math.max(11, root.letterPixel * 0.75)
                 }
@@ -880,6 +877,12 @@ Kirigami.ApplicationWindow {
                 Flickable {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    // Take the leftover space only — do NOT let the full
+                    // content height push the surrounding layout around
+                    // (that turned the search pill into a giant oval and
+                    // blew up the bottom keys at large window sizes).
+                    Layout.minimumHeight: 0
+                    Layout.preferredHeight: 0
                     contentHeight: emojiFlow.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -890,19 +893,28 @@ Kirigami.ApplicationWindow {
                         spacing: 2
 
                         Repeater {
-                            model: root.emojiItems
-                            delegate: Key {
-                                required property string modelData
-                                label: modelData
-                                emojiKey: true
-                                bare: true
-                                labelPixelSize: Math.max(24, root.letterPixel * 1.5)
-                                // About 9 columns, like the demo image,
-                                // scaling with the window width.
-                                width: Math.max(36, emojiFlow.width / 9)
+                            // Built-in EmojiModel data: whichever source is
+                            // active, every row exposes the glyph as the
+                            // `display` role (Recents uses the same role).
+                            model: emojiSearch.text.trim() !== ""
+                                ? searchFilter
+                                : (root.emojiCat === 0 ? recentModel : categoryFilter)
+                            delegate: Item {
+                                // Wrapper needed: `display` is a FINAL
+                                // property on Button/Key, so the role
+                                // lives on this delegate instead.
+                                required property string display
+                                width: Math.min(56, Math.max(36, emojiFlow.width / 9))
                                 height: width * 1.08
-                                Layout.fillWidth: false
-                                onKeyClicked: root.insertEmoji(modelData)
+
+                                Key {
+                                    anchors.fill: parent
+                                    label: parent.display
+                                    emojiKey: true
+                                    bare: true
+                                    labelPixelSize: Math.max(24, root.letterPixel * 1.5)
+                                    onKeyClicked: root.insertEmoji(parent.display)
+                                }
                             }
                         }
                     }
@@ -914,6 +926,7 @@ Kirigami.ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 1.2
+                    Layout.maximumHeight: Kirigami.Units.gridUnit * 1.6
                     spacing: Kirigami.Units.smallSpacing * 0.8
                     Key {
                         label: "ABC"
