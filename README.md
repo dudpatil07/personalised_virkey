@@ -34,8 +34,6 @@ window that:
 
 ![Typed text with next-word and emoji suggestions](screenshots/typed-suggestions.png)
 
-![Symbols page](screenshots/symbols.png)
-
 ![Built-in emoji picker with search and category tabs](screenshots/emoji-picker.png)
 
 ## Build & run
