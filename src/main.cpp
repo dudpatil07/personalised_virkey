@@ -1,7 +1,10 @@
 #include <QGuiApplication>
+#include <QImage>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QScreen>
+#include <QQuickWindow>
+#include <QTimer>
 #include <QWindow>
 
 #include <KLocalizedQmlContext>
@@ -24,6 +27,8 @@ int main(int argc, char *argv[])
     //   floatkeys --emoji --width=900 --height=480
     // opens the keyboard straight on the emoji page at that size.
     QString startupPage = QStringLiteral("abc");
+    QString startupText;
+    QString screenshotPath;
     int startupWidth = 0;
     int startupHeight = 0;
     for (int i = 1; i < argc; ++i) {
@@ -36,9 +41,14 @@ int main(int argc, char *argv[])
             startupWidth = arg.mid(8).toInt();
         } else if (arg.startsWith(QStringLiteral("--height="))) {
             startupHeight = arg.mid(9).toInt();
+        } else if (arg.startsWith(QStringLiteral("--demo-text="))) {
+            startupText = arg.mid(12);
+        } else if (arg.startsWith(QStringLiteral("--screenshot="))) {
+            screenshotPath = arg.mid(13);
         }
     }
     engine.rootContext()->setContextProperty(QStringLiteral("startupPage"), startupPage);
+    engine.rootContext()->setContextProperty(QStringLiteral("startupText"), startupText);
 
     QObject::connect(
         &engine,
@@ -65,6 +75,18 @@ int main(int argc, char *argv[])
                 const int h = window->height() > 0 ? window->height() : 340;
                 window->setPosition(available.right() - w - margin,
                                       available.bottom() - h - margin);
+            }
+
+            // Screenshot mode (--screenshot=path): grab the window once
+            // it has rendered, save it, and exit. Works offscreen, which
+            // gives clean README screenshots with no desktop clutter.
+            if (!screenshotPath.isEmpty()) {
+                auto *win = qobject_cast<QQuickWindow *>(window);
+                QTimer::singleShot(1200, &app, [win, screenshotPath]() {
+                    const QImage image = win ? win->grabWindow() : QImage();
+                    const bool saved = !image.isNull() && image.save(screenshotPath);
+                    QCoreApplication::exit(saved ? 0 : 1);
+                });
             }
         }
     }

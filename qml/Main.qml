@@ -184,9 +184,13 @@ Kirigami.ApplicationWindow {
 
     function previousWord() {
         let before = preview.text.substring(0, preview.cursorPosition);
+        // Drop trailing space/punctuation first (cursor is usually just
+        // after the space following the previous word).
+        before = before.replace(/[^A-Za-z']+$/, "");
         const cur = currentWord();
         if (cur.length > 0)
             before = before.substring(0, before.length - cur.length);
+        before = before.replace(/[^A-Za-z']+$/, "");
         const m = before.match(/[A-Za-z']+$/);
         return m ? m[0].toLowerCase() : "";
     }
@@ -428,6 +432,10 @@ Kirigami.ApplicationWindow {
                 border.width: 1
             }
             Component.onCompleted: {
+                // Set imperatively (not via binding) so the text and
+                // cursor are in place before suggestions are computed.
+                text = startupText;
+                cursorPosition = text.length;
                 forceActiveFocus();
                 root.refreshSuggestions();
             }

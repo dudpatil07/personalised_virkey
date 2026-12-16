@@ -8,14 +8,15 @@ window that:
 
 - starts in the **bottom-right corner** of your screen, always on top
   (note: KWin/Wayland may ignore the initial position and centre new
-  windows — just drag it to the corner once, it stays wherever you put it)
-- is **resizable to any size** — drag the right/bottom edges or the
+  windows. Just drag it to the corner once and it stays wherever you
+  put it)
+- is **resizable to any size**: drag the right/bottom edges or the
   corner grip, and the keys reflow and re-size with the window
 - can be **dragged anywhere** by its header
 - **collapses to a slim pill** in the corner when you don't need it
   (chevron button in the header)
 - has the Gboard layout: a big multi-line output area, `?123` symbol
-  page, and an emoji page modelled on Gboard's — white "Search emoji"
+  page, and an emoji page modelled on Gboard's: white "Search emoji"
   pill, category tabs (Recents, Smileys, People, Animals, Food,
   Activities, Travel) with a blue underline on the selected tab, a
   section heading, and bare colour emojis on the dark panel
@@ -27,20 +28,35 @@ window that:
   backspace, ⇧/⇪ shift behaviour, and long-press the space bar to
   switch language
 
+## Screenshots
+
+![FloatKeys dark keyboard with starter suggestions](screenshots/keyboard-dark.png)
+
+![Typed text with next-word and emoji suggestions](screenshots/typed-suggestions.png)
+
+![Symbols page](screenshots/symbols.png)
+
+![Built-in emoji picker with search and category tabs](screenshots/emoji-picker.png)
+
 ## Build & run
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ./build/floatkeys
-qmllint qml/Main.qml qml/Key.qml
+qmllint qml/Main.qml qml/Key.qml qml/HeaderButton.qml
 ```
+
+Launch options: `--emoji` starts on the emoji page, `--symbols`
+starts on the symbols page, `--width=900 --height=500` sets the
+starting size, and `--demo-text=...` loads sample text into the
+output area.
 
 Dependencies: Qt 6 (Core/Gui/Qml/Quick), KF6 Kirigami, KF6 I18n,
 KF6 CoreAddons, Extra CMake Modules. The emoji panel uses Plasma's
 built-in emoji engine at runtime (QML module `org.kde.plasma.emoji`
-from plasma-workspace — the same model behind Plasma's own emoji
-picker, ~1900 emojis with category and search filters).
+from plasma-workspace, the same model behind Plasma's own emoji
+picker, with ~1900 emojis plus category and search filters).
 
 ## How typing works (honest limitations)
 
