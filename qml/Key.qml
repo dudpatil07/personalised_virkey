@@ -4,8 +4,11 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 // A single Gboard-style key: rounded, presses in on touch, shows a small
-// hint character in the top-right corner (like the numbers on Gboard's
-// top letter row) and supports long-press for variants.
+// hint character in the top-right corner (like the symbols on Gboard's
+// letter keys in the demo screenshot) and supports long-press variants.
+//
+// Dark theme (matches the Gboard demo): charcoal key on a black window,
+// white lettering, pale accent key with black lettering.
 Button {
     id: control
 
@@ -13,6 +16,7 @@ Button {
     property string subLabel: ""
     property string iconName: ""
     property bool accent: false
+    property bool emojiKey: false
     property int labelPixelSize: 18
     property real weight: 1.0
 
@@ -42,15 +46,10 @@ Button {
     }
 
     background: Rectangle {
-        radius: Kirigami.Units.cornerRadius * 1.6
+        radius: Math.min(14, control.height * 0.22)
         color: control.down
-            ? Kirigami.Theme.highlightColor
-            : (control.accent
-                ? Kirigami.Theme.complementaryBackgroundColor
-                : Kirigami.Theme.viewBackgroundColor)
-        border.color: Kirigami.Theme.focusColor
-        border.width: control.down ? 1 : 0
-        opacity: 0.92
+            ? "#4a4a4a"
+            : (control.accent ? "#d6dbff" : "#2a2a2a")
     }
 
     contentItem: Item {
@@ -60,16 +59,19 @@ Button {
             source: control.iconName
             width: Math.min(parent.width * 0.55, Kirigami.Units.gridUnit * 1.1)
             height: width
-            color: control.accent ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+            color: control.accent ? "#000000" : "#ffffff"
         }
 
         Text {
             anchors.centerIn: parent
             visible: control.label !== ""
             text: control.label
+            // Emoji must use the colour-emoji font explicitly, otherwise
+            // the default font falls back to a monochrome outline glyph.
+            font.family: control.emojiKey ? "Noto Color Emoji" : ""
             font.pixelSize: labelPixelSize
-            font.weight: Font.Medium
-            color: control.accent ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+            font.weight: control.emojiKey ? Font.Normal : Font.Medium
+            color: control.accent ? "#000000" : "#ffffff"
         }
 
         Text {
@@ -79,7 +81,7 @@ Button {
             visible: control.subLabel !== ""
             text: control.subLabel
             font.pixelSize: Math.max(8, labelPixelSize * 0.45)
-            color: Kirigami.Theme.disabledTextColor
+            color: control.accent ? "#555555" : "#a8a8a8"
         }
     }
 

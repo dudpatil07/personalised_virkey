@@ -22,7 +22,9 @@ Kirigami.ApplicationWindow {
     minimumWidth: 300
     minimumHeight: 52
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-    color: Kirigami.Theme.backgroundColor
+    // Gboard dark theme (see demo screenshot): pure black window,
+    // charcoal keys, white lettering — independent of the system theme.
+    color: "#000000"
     title: i18n("FloatKeys")
 
     // --- state -------------------------------------------------------------
@@ -213,7 +215,7 @@ Kirigami.ApplicationWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: Kirigami.Units.gridUnit * 1.15
             radius: Kirigami.Units.cornerRadius
-            color: Kirigami.Theme.headerViewBackgroundColor
+            color: "transparent"
 
             MouseArea {
                 anchors.fill: parent
@@ -230,57 +232,57 @@ Kirigami.ApplicationWindow {
                     Layout.preferredWidth: Kirigami.Units.iconSizes.small
                     Layout.preferredHeight: Kirigami.Units.iconSizes.small
                     source: "input-keyboard"
+                    color: "#ffffff"
                 }
 
                 Label {
                     text: i18n("FloatKeys")
                     font.weight: Font.Bold
+                    color: "#ffffff"
                 }
 
                 Label {
                     visible: root.statusMsg !== ""
                     text: root.statusMsg
-                    color: Kirigami.Theme.positiveTextColor
+                    color: "#7ee787"
                 }
 
                 Item {
                     Layout.fillWidth: true
                 }
 
-                ToolButton {
-                    icon.name: "edit-copy"
-                    text: i18n("Copy")
-                    display: AbstractButton.TextBesideIcon
+                HeaderButton {
+                    iconName: "edit-copy"
                     onClicked: {
                         preview.selectAll();
                         preview.copy();
                         preview.deselect();
                         root.flashStatus(i18n("Copied to clipboard"));
                     }
+                    ToolTip.text: i18n("Copy text")
                 }
-                ToolButton {
-                    icon.name: "edit-delete"
+                HeaderButton {
+                    // -symbolic variant so Kirigami tints it white instead
+                    // of keeping Breeze's built-in red trash colour.
+                    iconName: "edit-delete-symbolic"
                     onClicked: {
                         preview.clear();
                         root.refreshSuggestions();
                     }
                     ToolTip.text: i18n("Clear text")
-                    ToolTip.visible: hovered
                 }
-                ToolButton {
-                    icon.name: root.collapsed ? "go-up" : "go-down"
+                HeaderButton {
+                    iconName: root.collapsed ? "go-up" : "go-down"
                     onClicked: {
                         root.collapsed = !root.collapsed;
                         root.height = root.collapsed ? 52 : root.expandedHeight;
                     }
                     ToolTip.text: root.collapsed ? i18n("Expand keyboard") : i18n("Collapse keyboard")
-                    ToolTip.visible: hovered
                 }
-                ToolButton {
-                    icon.name: "window-close"
+                HeaderButton {
+                    iconName: "window-close"
                     onClicked: Qt.quit()
                     ToolTip.text: i18n("Close FloatKeys")
-                    ToolTip.visible: hovered
                 }
             }
         }
@@ -292,12 +294,16 @@ Kirigami.ApplicationWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: Kirigami.Units.gridUnit * 1.6
             placeholderText: i18n("Type here, then press Copy…")
+            placeholderTextColor: "#888888"
+            color: "#ffffff"
+            selectionColor: "#d6dbff"
+            selectedTextColor: "#000000"
             wrapMode: TextEdit.Wrap
             font.pixelSize: Math.max(13, root.letterPixel)
             background: Rectangle {
                 radius: Kirigami.Units.cornerRadius
-                color: Kirigami.Theme.viewBackgroundColor
-                border.color: preview.activeFocus ? Kirigami.Theme.focusColor : Kirigami.Theme.viewBackgroundColor
+                color: "#1a1a1a"
+                border.color: preview.activeFocus ? "#888888" : "#333333"
                 border.width: 1
             }
             Component.onCompleted: forceActiveFocus()
@@ -314,7 +320,7 @@ Kirigami.ApplicationWindow {
             Label {
                 visible: root.suggestions.length === 0
                 text: i18n("Start typing for suggestions")
-                color: Kirigami.Theme.disabledTextColor
+                color: "#999999"
                 font.pixelSize: Math.max(11, root.letterPixel * 0.7)
             }
 
@@ -325,15 +331,15 @@ Kirigami.ApplicationWindow {
                     Layout.preferredWidth: chipText.implicitWidth + Kirigami.Units.largeSpacing * 2
                     Layout.fillHeight: true
                     radius: height / 2
-                    color: Kirigami.Theme.viewBackgroundColor
-                    border.color: Kirigami.Theme.focusColor
+                    color: "#2a2a2a"
+                    border.color: "#4a4a4a"
                     border.width: 1
 
                     Text {
                         id: chipText
                         anchors.centerIn: parent
                         text: parent.modelData
-                        color: Kirigami.Theme.textColor
+                        color: "#ffffff"
                         font.pixelSize: Math.max(12, root.letterPixel * 0.85)
                     }
                     MouseArea {
@@ -359,12 +365,12 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: Kirigami.Units.cornerRadius
-                    color: Kirigami.Theme.highlightColor
+                    color: "#d6dbff"
 
                     Text {
                         anchors.centerIn: parent
                         text: parent.modelData
-                        color: Kirigami.Theme.highlightedTextColor
+                        color: "#000000"
                         font.pixelSize: Math.max(13, root.letterPixel)
                     }
                     MouseArea {
@@ -377,8 +383,8 @@ Kirigami.ApplicationWindow {
                 }
             }
 
-            ToolButton {
-                icon.name: "window-close"
+            HeaderButton {
+                iconName: "window-close"
                 Layout.fillHeight: true
                 onClicked: root.variantChars = []
             }
@@ -482,6 +488,7 @@ Kirigami.ApplicationWindow {
 
                     Key {
                         label: "😊"
+                        emojiKey: true
                         weight: 1.1
                         labelPixelSize: root.letterPixel
                         onKeyClicked: root.page = "emoji"
@@ -489,6 +496,7 @@ Kirigami.ApplicationWindow {
                     Key {
                         label: "?123"
                         weight: 1.3
+                        accent: true
                         labelPixelSize: root.letterPixel * 0.8
                         onKeyClicked: root.page = "sym"
                     }
@@ -565,6 +573,7 @@ Kirigami.ApplicationWindow {
                     }
                     Key {
                         label: "😊"
+                        emojiKey: true
                         weight: 1.1
                         labelPixelSize: root.letterPixel
                         onKeyClicked: root.page = "emoji"
@@ -610,6 +619,7 @@ Kirigami.ApplicationWindow {
                             required property string modelData
                             required property int index
                             label: modelData
+                            emojiKey: true
                             accent: root.emojiCat === index
                             labelPixelSize: root.letterPixel * 1.1
                             Layout.preferredHeight: Kirigami.Units.gridUnit * 1.1
@@ -635,7 +645,8 @@ Kirigami.ApplicationWindow {
                             delegate: Key {
                                 required property string modelData
                                 label: modelData
-                                labelPixelSize: Math.max(20, root.letterPixel * 1.2)
+                                emojiKey: true
+                                labelPixelSize: Math.max(22, root.letterPixel * 1.3)
                                 width: Kirigami.Units.gridUnit * 1.6
                                 height: Kirigami.Units.gridUnit * 1.5
                                 Layout.fillWidth: false
@@ -701,7 +712,7 @@ Kirigami.ApplicationWindow {
                     height: 4
                     radius: 2
                     anchors.horizontalCenter: parent.horizontalCenter
-                    color: Kirigami.Theme.disabledTextColor
+                    color: "#777777"
                 }
             }
         }
@@ -725,7 +736,7 @@ Kirigami.ApplicationWindow {
                     height: 4
                     radius: 2
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Kirigami.Theme.disabledTextColor
+                    color: "#777777"
                 }
             }
         }
@@ -744,7 +755,7 @@ Kirigami.ApplicationWindow {
             anchors.bottom: parent.bottom
             anchors.margins: 3
             text: "⋱"
-            color: Kirigami.Theme.disabledTextColor
+            color: "#777777"
             font.pixelSize: 12
         }
     }

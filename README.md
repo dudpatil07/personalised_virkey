@@ -7,6 +7,8 @@ It is **not** a picture of a laptop keyboard. It is a small floating
 window that:
 
 - starts in the **bottom-right corner** of your screen, always on top
+  (note: KWin/Wayland may ignore the initial position and centre new
+  windows — just drag it to the corner once, it stays wherever you put it)
 - is **resizable to any size** — drag the right/bottom edges or the
   corner grip, and the keys reflow and re-size with the window
 - can be **dragged anywhere** by its header

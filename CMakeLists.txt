@@ -21,6 +21,7 @@ qt_add_qml_module(floatkeys
     QML_FILES
         qml/Main.qml
         qml/Key.qml
+        qml/HeaderButton.qml
 )
 
 target_link_libraries(floatkeys PRIVATE
@@ -30,6 +31,7 @@ target_link_libraries(floatkeys PRIVATE
     Qt6::Quick
     KF6::Kirigami
     KF6::I18n
+    KF6::I18nQml
     KF6::CoreAddons
 )
 

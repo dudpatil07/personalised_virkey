@@ -3,6 +3,7 @@
 #include <QScreen>
 #include <QWindow>
 
+#include <KLocalizedQmlContext>
 #include <KLocalizedString>
 
 int main(int argc, char *argv[])
@@ -14,6 +15,9 @@ int main(int argc, char *argv[])
     KLocalizedString::setApplicationDomain("floatkeys");
 
     QQmlApplicationEngine engine;
+    // Exposes i18n()/i18nc() to QML — without this, every i18n() string
+    // in QML silently evaluates to an empty string.
+    KLocalization::setupLocalizedContext(&engine);
     QObject::connect(
         &engine,
         &QQmlApplicationEngine::objectCreationFailed,
