@@ -18,7 +18,7 @@ Kirigami.ApplicationWindow {
     id: root
 
     width: 620
-    height: 300
+    height: 340
     minimumWidth: 300
     minimumHeight: 52
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
@@ -29,11 +29,11 @@ Kirigami.ApplicationWindow {
 
     // --- state -------------------------------------------------------------
     property bool collapsed: false
-    property int expandedHeight: 300
+    property int expandedHeight: 340
     property string page: "abc" // "abc" | "sym" | "emoji"
     property bool shift: false
     property bool capsLock: false
-    property int emojiCat: 0
+    property int emojiCat: 1
     property int langIdx: 0
     property string statusMsg: ""
     property var suggestions: []
@@ -51,13 +51,96 @@ Kirigami.ApplicationWindow {
         ["-", "_", "=", "+", "\\", "|", "~", "<", ">", "/"],
         [";", ":", "'", "\"", ".", ",", "?", "!", "`", "€"]
     ]
-    readonly property var emojiCats: [
-        ["😀", "😂", "😍", "🤣", "😊", "🙏", "💕", "🔥", "😎", "🤔", "😴", "👍", "👏", "🎉", "❤️", "😢", "😡", "🤷", "💯", "✨"],
-        ["🐶", "🐱", "🦁", "🐼", "🦊", "🐸", "🐵", "🦄", "🐢", "🦋"],
-        ["🍎", "🍕", "🍔", "🍫", "☕", "🍩", "🌮", "🍦"],
-        ["⚽", "🚗", "✈️", "🏠", "📱", "💻", "🎸", "🚲", "🏖️", "🌙"]
+    // Emoji panel data, modelled on Gboard's emoji layout (see the demo
+    // screenshot): categories with a tab icon, a section heading, and
+    // [emoji, keywords] pairs so the search pill can find them.
+    // Index 0 is the Recents tab, filled dynamically.
+    readonly property var emojiData: [
+        {"name": "RECENTLY USED", "icon": "🕐", "items": []},
+        {"name": "SMILEYS AND EMOTIONS", "icon": "😀", "items": [
+            ["😀", "grinning happy smile face"], ["😃", "happy smile face"], ["😄", "happy laugh smile"],
+            ["😁", "grin smile teeth"], ["😆", "laugh happy closed eyes"], ["😅", "sweat smile nervous"],
+            ["🤣", "rofl laugh tears rolling"], ["😂", "joy tears laugh cry"], ["🙂", "slight smile"],
+            ["😉", "wink"], ["😊", "blush happy smile"], ["😇", "angel halo"],
+            ["🥰", "love hearts face"], ["😍", "heart eyes love"], ["🤩", "star eyes wow"],
+            ["😘", "kiss heart"], ["😋", "yum tongue food"], ["😜", "wink tongue crazy"],
+            ["🤪", "crazy zany party"], ["😎", "cool sunglasses"], ["🤔", "thinking hmm"],
+            ["😴", "sleepy tired sleep"], ["😢", "cry sad tear"], ["😭", "loud cry sob"],
+            ["😡", "angry mad rage"], ["🥳", "party birthday celebration"], ["🤯", "exploded mind wow"],
+            ["👍", "thumbs up yes ok"], ["👏", "clap applause bravo"], ["🙏", "pray please thanks"],
+            ["💕", "hearts love"], ["🔥", "fire flame hot"], ["💯", "hundred perfect score"], ["✨", "sparkles shine"]
+        ]},
+        {"name": "PEOPLE AND BODY", "icon": "🧍", "items": [
+            ["👋", "wave hello hi"], ["🙋", "raised hand"], ["🧍", "person standing"],
+            ["👶", "baby"], ["👦", "boy"], ["👧", "girl"], ["👨", "man"], ["👩", "woman"],
+            ["💪", "muscle strong arm"], ["🤝", "handshake deal"], ["👌", "ok hand"],
+            ["✌️", "peace victory hand"], ["🤞", "luck fingers crossed"], ["🫶", "heart hands love"]
+        ]},
+        {"name": "ANIMALS AND NATURE", "icon": "🐶", "items": [
+            ["🐶", "dog puppy"], ["🐱", "cat kitty"], ["🦁", "lion"], ["🐼", "panda"],
+            ["🦊", "fox"], ["🐸", "frog"], ["🐵", "monkey"], ["🦄", "unicorn"],
+            ["🐢", "turtle"], ["🦋", "butterfly"], ["🐙", "octopus"], ["🐳", "whale"],
+            ["🦉", "owl"], ["🐝", "bee honey"]
+        ]},
+        {"name": "FOOD AND DRINK", "icon": "🍎", "items": [
+            ["🍎", "apple fruit"], ["🍌", "banana fruit"], ["🍕", "pizza"], ["🍔", "burger"],
+            ["🍫", "chocolate"], ["🍩", "donut sweet"], ["☕", "coffee tea hot"], ["🍦", "icecream dessert"],
+            ["🌮", "taco"], ["🍓", "strawberry fruit"], ["🍉", "watermelon fruit"], ["🥭", "mango fruit"]
+        ]},
+        {"name": "ACTIVITIES AND OBJECTS", "icon": "⚽", "items": [
+            ["⚽", "football soccer"], ["🏏", "cricket"], ["🎸", "guitar music"], ["🎬", "movie film cinema"],
+            ["🎮", "gaming game video"], ["🏆", "trophy winner cup"], ["🚲", "bicycle cycling bike"],
+            ["📱", "phone mobile"], ["💻", "laptop computer"], ["🎉", "party celebration confetti"]
+        ]},
+        {"name": "TRAVEL AND PLACES", "icon": "🚗", "items": [
+            ["🚗", "car"], ["✈️", "plane flight travel"], ["🚆", "train"], ["🏠", "home house"],
+            ["🌙", "moon night"], ["☀️", "sun sunny morning"], ["🌧️", "rain weather"], ["🌈", "rainbow"],
+            ["🗺️", "map travel"], ["🧳", "luggage travel bag"]
+        ]}
     ]
-    readonly property var emojiCatIcons: ["😀", "🐶", "🍎", "⚽"]
+    property var recentEmojis: []
+    property var emojiItems: []
+
+    // Smart-keyboard suggestions: next-word (bigram) predictions, like
+    // Gboard/Samsung Keyboard show after you finish a word.
+    readonly property var nextWordMap: ({
+        "i": ["am", "want", "love", "will", "have"],
+        "you": ["are", "can", "will", "want", "have"],
+        "we": ["are", "can", "will", "should"],
+        "the": ["best", "first", "same", "other", "way"],
+        "thank": ["you"], "thanks": ["you", "a", "so"],
+        "good": ["morning", "night", "luck", "idea"],
+        "happy": ["birthday", "to"],
+        "how": ["are", "is", "many", "much"],
+        "are": ["you", "we", "they"],
+        "see": ["you", "it", "this"],
+        "love": ["you", "it", "this"],
+        "want": ["to", "a", "you"],
+        "am": ["going", "happy", "not", "here"],
+        "going": ["to", "home"],
+        "have": ["a", "to", "you"],
+        "let": ["me", "us", "know"],
+        "please": ["help", "come", "do"],
+        "sorry": ["about", "for"],
+        "yes": ["i", "we", "please"],
+        "no": ["thank", "thanks", "problem"],
+        "well": ["done", "i"],
+        "birthday": ["to", "cake"],
+        "morning": ["everyone", "all", "friends"],
+        "night": ["everyone", "all", "sleep"]
+    })
+    // Smart keyboards also suggest an emoji for words you type.
+    readonly property var emojiWordMap: ({
+        "happy": "😊", "birthday": "🎂", "love": "❤️", "laugh": "😂",
+        "sad": "😢", "angry": "😡", "party": "🥳", "fire": "🔥",
+        "cool": "😎", "wow": "🤩", "thanks": "🙏", "thank": "🙏",
+        "hello": "👋", "hi": "👋", "morning": "☀️", "night": "🌙",
+        "dog": "🐶", "cat": "🐱", "pizza": "🍕", "food": "🍔",
+        "coffee": "☕", "money": "💰", "star": "⭐", "heart": "❤️",
+        "school": "🎓", "car": "🚗", "home": "🏠", "phone": "📱",
+        "laptop": "💻", "music": "🎵", "game": "🎮", "win": "🏆",
+        "sleep": "😴", "tired": "😴", "proud": "🥹"
+    })
     readonly property var variantMap: ({
         "a": "àáâãäåæ",
         "e": "èéêë",
@@ -144,13 +227,90 @@ Kirigami.ApplicationWindow {
         return m ? m[0] : "";
     }
 
+    function previousWord() {
+        let before = preview.text.substring(0, preview.cursorPosition);
+        const cur = currentWord();
+        if (cur.length > 0)
+            before = before.substring(0, before.length - cur.length);
+        const m = before.match(/[A-Za-z']+$/);
+        return m ? m[0].toLowerCase() : "";
+    }
+
+    // Smart-keyboard style suggestions:
+    //  * while typing a word: words you already used (learned, ranked by
+    //    use in this text) first, then dictionary completions in
+    //    frequency order;
+    //  * right after a space: next-word predictions from a bigram table
+    //    (the way Gboard predicts "you" after "thank");
+    //  * a matching emoji, like modern keyboards suggest.
+    // Entries are {t: text, e: isEmoji}.
     function refreshSuggestions() {
+        var out = [];
         const word = currentWord().toLowerCase();
-        if (word.length === 0) {
-            suggestions = [];
-            return;
+        const prev = previousWord();
+
+        const emojiCh = (word && emojiWordMap[word]) || (prev && emojiWordMap[prev]) || "";
+        if (emojiCh)
+            out.push({"t": emojiCh, "e": true});
+
+        if (word.length > 0) {
+            // Learned words: frequency of each word already in the preview.
+            const counts = {};
+            const tokens = preview.text.toLowerCase().match(/[a-z']+/g) || [];
+            for (let i = 0; i < tokens.length; i++)
+                counts[tokens[i]] = (counts[tokens[i]] || 0) + 1;
+            const learned = Object.keys(counts)
+                .filter(w => w.startsWith(word) && w !== word)
+                .sort((a, b) => counts[b] - counts[a]);
+            for (let i = 0; i < learned.length && out.length < 5; i++)
+                out.push({"t": learned[i], "e": false});
+            for (let i = 0; i < dictionary.length && out.length < 5; i++) {
+                const w = dictionary[i];
+                if (w.startsWith(word) && w !== word && !out.some(s => s.t === w))
+                    out.push({"t": w, "e": false});
+            }
+        } else {
+            const preds = (prev && nextWordMap[prev]) || ["i", "you", "the", "thanks", "please"];
+            for (let i = 0; i < preds.length && out.length < 5; i++)
+                out.push({"t": preds[i], "e": false});
         }
-        suggestions = dictionary.filter(w => w.startsWith(word) && w !== word).slice(0, 4);
+        suggestions = out;
+    }
+
+    function rememberEmoji(e) {
+        var recent = recentEmojis.filter(x => x !== e);
+        recent.unshift(e);
+        if (recent.length > 27)
+            recent.length = 27;
+        recentEmojis = recent;
+    }
+
+    function insertEmoji(e) {
+        rememberEmoji(e);
+        insertText(e);
+        if (page === "emoji")
+            refreshEmojiItems();
+    }
+
+    function refreshEmojiItems() {
+        const q = emojiSearch.text.trim().toLowerCase();
+        var out = [];
+        if (q.length > 0) {
+            for (let c = 1; c < emojiData.length; c++) {
+                const items = emojiData[c].items;
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i][0] === q || items[i][1].indexOf(q) !== -1)
+                        out.push(items[i][0]);
+                }
+            }
+        } else if (emojiCat === 0) {
+            out = recentEmojis.slice();
+        } else {
+            const items = emojiData[emojiCat].items;
+            for (let i = 0; i < items.length; i++)
+                out.push(items[i][0]);
+        }
+        emojiItems = out;
     }
 
     function applySuggestion(word) {
@@ -292,21 +452,26 @@ Kirigami.ApplicationWindow {
             id: preview
             visible: !root.collapsed
             Layout.fillWidth: true
-            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.6
+            // Big visible output area (about 3 lines) so you can read
+            // what has been typed without scrolling.
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 3.4
             placeholderText: i18n("Type here, then press Copy…")
             placeholderTextColor: "#888888"
             color: "#ffffff"
             selectionColor: "#d6dbff"
             selectedTextColor: "#000000"
             wrapMode: TextEdit.Wrap
-            font.pixelSize: Math.max(13, root.letterPixel)
+            font.pixelSize: Math.max(15, root.letterPixel * 1.15)
             background: Rectangle {
                 radius: Kirigami.Units.cornerRadius
                 color: "#1a1a1a"
                 border.color: preview.activeFocus ? "#888888" : "#333333"
                 border.width: 1
             }
-            Component.onCompleted: forceActiveFocus()
+            Component.onCompleted: {
+                forceActiveFocus();
+                root.refreshSuggestions();
+            }
             onCursorPositionChanged: root.refreshSuggestions()
         }
 
@@ -327,7 +492,7 @@ Kirigami.ApplicationWindow {
             Repeater {
                 model: root.suggestions
                 delegate: Rectangle {
-                    required property string modelData
+                    required property var modelData
                     Layout.preferredWidth: chipText.implicitWidth + Kirigami.Units.largeSpacing * 2
                     Layout.fillHeight: true
                     radius: height / 2
@@ -338,14 +503,19 @@ Kirigami.ApplicationWindow {
                     Text {
                         id: chipText
                         anchors.centerIn: parent
-                        text: parent.modelData
+                        text: parent.modelData.t
+                        font.family: parent.modelData.e ? "Noto Color Emoji" : ""
                         color: "#ffffff"
-                        font.pixelSize: Math.max(12, root.letterPixel * 0.85)
+                        font.pixelSize: parent.modelData.e
+                            ? Math.max(16, root.letterPixel * 1.05)
+                            : Math.max(12, root.letterPixel * 0.85)
                     }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.applySuggestion(parent.modelData)
+                        onClicked: parent.modelData.e
+                            ? root.insertEmoji(parent.modelData.t)
+                            : root.applySuggestion(parent.modelData.t)
                     }
                 }
             }
@@ -607,25 +777,104 @@ Kirigami.ApplicationWindow {
             }
 
             // --- Emoji page ---------------------------------------------------
+            // Layout follows the Gboard emoji panel in the demo image:
+            // a white "Search emoji" pill, category tabs with a blue
+            // underline on the selected one, a grey section heading,
+            // then bare colour emojis on the dark panel (no key boxes).
             ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 1.9
                     spacing: Kirigami.Units.smallSpacing
+
+                    TextField {
+                        id: emojiSearch
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        leftPadding: Kirigami.Units.gridUnit * 1.8
+                        placeholderText: i18n("Search emoji")
+                        placeholderTextColor: "#777777"
+                        color: "#000000"
+                        selectionColor: "#d6dbff"
+                        selectedTextColor: "#000000"
+                        font.pixelSize: Math.max(13, root.letterPixel * 0.9)
+                        background: Rectangle {
+                            radius: height / 2
+                            color: "#ffffff"
+                        }
+                        Kirigami.Icon {
+                            anchors.left: parent.left
+                            anchors.leftMargin: Kirigami.Units.smallSpacing * 1.5
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Kirigami.Units.iconSizes.small
+                            height: Kirigami.Units.iconSizes.small
+                            source: "search"
+                            isMask: true
+                            color: "#666666"
+                        }
+                        onTextChanged: root.refreshEmojiItems()
+                        Component.onCompleted: root.refreshEmojiItems()
+                    }
+
                     Repeater {
-                        model: root.emojiCatIcons
-                        delegate: Key {
-                            required property string modelData
+                        model: root.emojiData
+                        delegate: Item {
+                            required property var modelData
                             required property int index
-                            label: modelData
-                            emojiKey: true
-                            accent: root.emojiCat === index
-                            labelPixelSize: root.letterPixel * 1.1
-                            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.1
-                            onKeyClicked: root.emojiCat = index
+                            Layout.preferredWidth: Kirigami.Units.gridUnit * 1.8
+                            Layout.fillHeight: true
+
+                            Text {
+                                anchors.centerIn: parent
+                                anchors.verticalCenterOffset: -2
+                                text: parent.modelData.icon
+                                font.family: "Noto Color Emoji"
+                                font.pixelSize: Math.max(17, root.letterPixel * 1.05)
+                                opacity: root.emojiCat === parent.index ? 1.0 : 0.55
+                            }
+                            Rectangle {
+                                visible: root.emojiCat === parent.index
+                                anchors.bottom: parent.bottom
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: Kirigami.Units.gridUnit * 1.3
+                                height: 3
+                                radius: 2
+                                color: "#4da3ff"
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.emojiCat = parent.index;
+                                    emojiSearch.clear();
+                                    root.refreshEmojiItems();
+                                }
+                            }
                         }
                     }
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: emojiSearch.text.trim() !== ""
+                        ? i18n("SEARCH RESULTS")
+                        : (root.emojiCat === 0 ? i18n("RECENTLY USED") : root.emojiData[root.emojiCat].name)
+                    color: "#9a9a9a"
+                    font.pixelSize: Math.max(10, root.letterPixel * 0.62)
+                    font.weight: Font.Medium
+                }
+
+                Label {
+                    visible: root.emojiItems.length === 0
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.emojiCat === 0 && emojiSearch.text.trim() === ""
+                        ? i18n("Emojis you use will show up here in Recents")
+                        : i18n("No emoji matches your search")
+                    color: "#999999"
+                    font.pixelSize: Math.max(11, root.letterPixel * 0.75)
                 }
 
                 Flickable {
@@ -638,19 +887,22 @@ Kirigami.ApplicationWindow {
                     Flow {
                         id: emojiFlow
                         width: parent.width
-                        spacing: Kirigami.Units.smallSpacing
+                        spacing: 2
 
                         Repeater {
-                            model: root.emojiCats[root.emojiCat]
+                            model: root.emojiItems
                             delegate: Key {
                                 required property string modelData
                                 label: modelData
                                 emojiKey: true
-                                labelPixelSize: Math.max(22, root.letterPixel * 1.3)
-                                width: Kirigami.Units.gridUnit * 1.6
-                                height: Kirigami.Units.gridUnit * 1.5
+                                bare: true
+                                labelPixelSize: Math.max(24, root.letterPixel * 1.5)
+                                // About 9 columns, like the demo image,
+                                // scaling with the window width.
+                                width: Math.max(36, emojiFlow.width / 9)
+                                height: width * 1.08
                                 Layout.fillWidth: false
-                                onKeyClicked: root.insertText(modelData)
+                                onKeyClicked: root.insertEmoji(modelData)
                             }
                         }
                     }

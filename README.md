@@ -14,10 +14,18 @@ window that:
 - can be **dragged anywhere** by its header
 - **collapses to a slim pill** in the corner when you don't need it
   (chevron button in the header)
-- has the Gboard layout: suggestion strip, `?123` symbol page, emoji
-  page with categories, long-press variants (e.g. hold `a` → `àáâãäå`),
-  hold-to-repeat backspace, ⇧/⇪ shift behaviour, and long-press the
-  space bar to switch language
+- has the Gboard layout: a big multi-line output area, `?123` symbol
+  page, and an emoji page modelled on Gboard's — white "Search emoji"
+  pill, category tabs (Recents, Smileys, People, Animals, Food,
+  Activities, Travel) with a blue underline on the selected tab, a
+  section heading, and bare colour emojis on the dark panel
+- smart suggestions like modern keyboards: next-word predictions
+  after a space (e.g. "thank" → "you"), completions ranked by words
+  you have already used in the text, and an emoji suggestion for
+  words like "happy" → 😊
+- long-press variants (e.g. hold `a` → `àáâãäå`), hold-to-repeat
+  backspace, ⇧/⇪ shift behaviour, and long-press the space bar to
+  switch language
 
 ## Build & run
 

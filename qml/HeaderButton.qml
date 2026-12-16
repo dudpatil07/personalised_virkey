@@ -24,9 +24,9 @@ Button {
         width: Kirigami.Units.iconSizes.small
         height: Kirigami.Units.iconSizes.small
         anchors.centerIn: parent
-        // Force monochrome rendering so every header icon is white on
+        // Force mask rendering so every header icon is tinted white on
         // black (some Breeze icons, e.g. edit-delete, ship with colour).
-        isSymbolic: true
+        isMask: true
         color: "#ffffff"
     }
 

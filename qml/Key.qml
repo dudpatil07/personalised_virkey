@@ -17,6 +17,10 @@ Button {
     property string iconName: ""
     property bool accent: false
     property bool emojiKey: false
+    // Bare emoji cells (like Gboard's emoji panel): no key box at all,
+    // just the glyph on the panel, with a subtle press highlight.
+    // (Named "bare" because "flat" is a FINAL property on Button.)
+    property bool bare: false
     property int labelPixelSize: 18
     property real weight: 1.0
 
@@ -47,9 +51,11 @@ Button {
 
     background: Rectangle {
         radius: Math.min(14, control.height * 0.22)
-        color: control.down
-            ? "#4a4a4a"
-            : (control.accent ? "#d6dbff" : "#2a2a2a")
+        color: control.bare
+            ? (control.down ? "#2a2a2a" : "transparent")
+            : (control.down
+                ? "#4a4a4a"
+                : (control.accent ? "#d6dbff" : "#2a2a2a"))
     }
 
     contentItem: Item {
